@@ -15,7 +15,7 @@ jobs:
       - name: Install screenshot test dependencies
         run: "sudo apt-get install -y libfreetype6 fontconfig fonts-dejavu"
       - name: Install uv
-        uses: astral-sh/setup-uv@2a39bcff78b189a5800d31cfcf0205c7a3e8381e # v10.4.1
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
       - name: Install pebble SDK
         run: "uv tool install pebble-tool && pebble sdk install latest"
       - name: Globally enable build cache and parallel execution
