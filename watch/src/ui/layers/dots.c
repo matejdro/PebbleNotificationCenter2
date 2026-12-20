@@ -74,6 +74,14 @@ static void dots_layer_paint(Layer* layer, GContext* ctx)
     else
     {
         x += radius;
+#ifdef PBL_ROUND
+        // Center the dots on round displays
+        const uint16_t used_width = number_of_dots * total_width_per_Dot - INTER_DOT_PADDING;
+        if (used_width < width)
+        {
+            x += (width - used_width) / 2;
+        }
+#endif
     }
 
     uint8_t draw_until;

@@ -59,7 +59,7 @@ static void window_load(Window* window)
     const GRect app_name_bounds = custom_status_bar_get_left_space(status_bar);
 
     app_name_text = text_layer_create(app_name_bounds);
-    text_layer_set_text_alignment(app_name_text, GTextAlignmentLeft);
+    text_layer_set_text_alignment(app_name_text, PBL_IF_ROUND_ELSE(GTextAlignmentCenter, GTextAlignmentLeft));
     text_layer_set_text_color(app_name_text, GColorWhite);
     text_layer_set_background_color(app_name_text, GColorClear);
     text_layer_set_font(app_name_text, fonts_get_system_font(FONT_KEY_GOTHIC_14));
@@ -68,6 +68,11 @@ static void window_load(Window* window)
     layer_add_child(window_layer, text_layer_get_layer(main_text));
     layer_add_child(window_layer, status_bar->layer);
     layer_add_child(window_layer, text_layer_get_layer(app_name_text));
+
+#ifdef PBL_ROUND
+    // Must be called after the text layer is added to the window
+    text_layer_enable_screen_text_flow_and_paging(main_text, 8);
+#endif
 }
 
 static void window_show(Window* window)

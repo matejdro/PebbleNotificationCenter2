@@ -6,9 +6,11 @@
 #include "commons/connection/bluetooth.h"
 #include "connection/packets.h"
 
+#ifndef PBL_ROUND
 static const int16_t menu_outside_margin_top = 24;
 static const int16_t menu_outside_margin_bottom = 8;
 static const int16_t menu_outside_margin_horizontal = 8;
+#endif
 static const int16_t item_padding = 2;
 
 static Layer* menu_background;
@@ -25,7 +27,10 @@ static void menu_paint_background(Layer* layer, GContext* ctx)
     graphics_context_set_fill_color(ctx, GColorWhite);
     graphics_context_set_stroke_color(ctx, GColorBlack);
     graphics_fill_rect(ctx, background_bounds, 0, GCornerNone);
+#ifndef PBL_ROUND
+    // Full-screen menu on round displays does not need a border
     graphics_draw_rect(ctx, background_bounds);
+#endif
 }
 
 static uint16_t menu_get_num_sections_callback(MenuLayer* me, void* data)
@@ -82,7 +87,7 @@ static void menu_draw_row_callback(GContext* ctx, const Layer* cell_layer, MenuI
         fonts_get_system_font(FONT_KEY_GOTHIC_18_BOLD),
         bounds,
         GTextOverflowModeTrailingEllipsis,
-        GTextAlignmentLeft,
+        PBL_IF_ROUND_ELSE(GTextAlignmentCenter, GTextAlignmentLeft),
         NULL
     );
 }
@@ -104,11 +109,23 @@ void window_notification_action_list_init(const Window* window)
     Layer* window_layer = window_get_root_layer(window);
     const GRect screen_bounds = layer_get_bounds(window_layer);
 
+#ifdef PBL_ROUND
+    // On round displays, menus are center-focused, so a full-screen menu fits the display best
+    // (matching the system action menus)
+    const int16_t margin_top = 0;
+    const int16_t margin_bottom = 0;
+    const int16_t margin_horizontal = 0;
+#else
+    const int16_t margin_top = menu_outside_margin_top;
+    const int16_t margin_bottom = menu_outside_margin_bottom;
+    const int16_t margin_horizontal = menu_outside_margin_horizontal;
+#endif
+
     const GRect menu_outer_frame = GRect(
-        menu_outside_margin_horizontal,
-        menu_outside_margin_top,
-        screen_bounds.size.w - menu_outside_margin_horizontal * 2,
-        screen_bounds.size.h - menu_outside_margin_top - menu_outside_margin_bottom
+        margin_horizontal,
+        margin_top,
+        screen_bounds.size.w - margin_horizontal * 2,
+        screen_bounds.size.h - margin_top - margin_bottom
     );
 
     menu_background = layer_create(menu_outer_frame);
