@@ -89,6 +89,20 @@ class ToolsScreen(
          uri?.let(viewModel::importSettings)
       }
 
+      val actions = object : ToolsActions {
+         override fun openPermissions() = navigator.navigateTo(OnboardingKey)
+         override fun startLogSaving() = viewModel.getLogs()
+         override fun notifyLogIntentSent() = viewModel.resetLog()
+         override fun startSettingsExport() = viewModel.exportSettings()
+         override fun notifySettingsExportIntentSent() = viewModel.resetSettingsExport()
+         override fun startImportFilePicker() = importLauncher.launch(arrayOf("application/zip"))
+         override fun openActionOrderDialog() = navigator.navigateTo(ActionOrderListScreenKey)
+         override fun updatePreference(preference: PreferenceKeyWithDefault<*>, value: Any) {
+            @Suppress("UNCHECKED_CAST")
+            viewModel.updatePreference(preference as PreferenceKeyWithDefault<Any?>, value)
+         }
+      }
+
       ProgressErrorSuccessScaffold(
          stateOutcome::value,
          Modifier
@@ -100,19 +114,7 @@ class ToolsScreen(
             loggingTransmissionState = logSaveStatus,
             settingsExportState = settingsExportStatus,
             settingsImportState = settingsImportStatus,
-            openPermissions = { navigator.navigateTo(OnboardingKey) },
-            startLogSaving = viewModel::getLogs,
-            notifyLogIntentSent = viewModel::resetLog,
-            startSettingsExport = viewModel::exportSettings,
-            notifySettingsExportIntentSent = viewModel::resetSettingsExport,
-            startImportFilePicker = { importLauncher.launch(arrayOf("application/zip")) },
-            openActionOrderDialog = {
-               navigator.navigateTo(ActionOrderListScreenKey)
-            },
-            updatePreference = { prefKey, value ->
-               @Suppress("UNCHECKED_CAST")
-               viewModel.updatePreference(prefKey as PreferenceKeyWithDefault<Any?>, value)
-            }
+            actions = actions,
          )
       }
    }
@@ -124,14 +126,7 @@ private fun ToolsScreenContent(
    loggingTransmissionState: Outcome<Uri?>?,
    settingsExportState: Outcome<Uri?>?,
    settingsImportState: Outcome<Unit>?,
-   openPermissions: () -> Unit,
-   startLogSaving: () -> Unit,
-   notifyLogIntentSent: () -> Unit,
-   startSettingsExport: () -> Unit,
-   notifySettingsExportIntentSent: () -> Unit,
-   startImportFilePicker: () -> Unit,
-   openActionOrderDialog: () -> Unit,
-   updatePreference: (PreferenceKeyWithDefault<*>, Any?) -> Unit,
+   actions: ToolsActions,
 ) {
    var showImportConfirm by remember { mutableStateOf(false) }
 
@@ -148,7 +143,7 @@ private fun ToolsScreenContent(
             TextButton(
                onClick = {
                   showImportConfirm = false
-                  startImportFilePicker()
+                  actions.startImportFilePicker()
                },
             ) {
                Text(stringResource(sharedR.string.ok))
@@ -182,7 +177,7 @@ private fun ToolsScreenContent(
             .fillMaxSize()
       ) {
          item {
-            ToolButton(onClick = openPermissions, icon = R.drawable.permissions, text = R.string.permissions)
+            ToolButton(onClick = actions::openPermissions, icon = R.drawable.permissions, text = R.string.permissions)
          }
 
          item {
@@ -195,7 +190,7 @@ private fun ToolsScreenContent(
                      .wrapContentWidth()
                )
             } else {
-               ToolButton(onClick = startLogSaving, icon = R.drawable.logs, text = R.string.save_logs)
+               ToolButton(onClick = actions::startLogSaving, icon = R.drawable.logs, text = R.string.save_logs)
 
                val context = LocalContext.current
                SideEffect {
@@ -208,7 +203,7 @@ private fun ToolsScreenContent(
                      activityIntent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
 
                      context.startActivity(Intent.createChooser(activityIntent, null))
-                     notifyLogIntentSent()
+                     actions.notifyLogIntentSent()
                   }
                }
             }
@@ -224,7 +219,11 @@ private fun ToolsScreenContent(
                      .wrapContentWidth()
                )
             } else {
-               ToolButton(onClick = startSettingsExport, icon = R.drawable.settings_export, text = R.string.export_settings)
+               ToolButton(
+                  onClick = actions::startSettingsExport,
+                  icon = R.drawable.settings_export,
+                  text = R.string.export_settings
+               )
 
                val context = LocalContext.current
                SideEffect {
@@ -237,7 +236,7 @@ private fun ToolsScreenContent(
                      activityIntent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
 
                      context.startActivity(Intent.createChooser(activityIntent, null))
-                     notifySettingsExportIntentSent()
+                     actions.notifySettingsExportIntentSent()
                   }
                }
             }
@@ -266,7 +265,7 @@ private fun ToolsScreenContent(
             SwitchPreference(
                state.preferences[GlobalPreferenceKeys.muteWatch],
                onValueChange = {
-                  updatePreference(GlobalPreferenceKeys.muteWatch, it)
+                  actions.updatePreference(GlobalPreferenceKeys.muteWatch, it)
                },
                title = { Text(stringResource(sharedR.string.setting_mute_watch)) },
                summary = { Text(stringResource(sharedR.string.setting_mute_watch_description)) }
@@ -277,7 +276,7 @@ private fun ToolsScreenContent(
             SwitchPreference(
                state.preferences[GlobalPreferenceKeys.mutePhone],
                onValueChange = {
-                  updatePreference(GlobalPreferenceKeys.mutePhone, it)
+                  actions.updatePreference(GlobalPreferenceKeys.mutePhone, it)
                },
                title = { Text(stringResource(sharedR.string.setting_mute_phone)) },
                summary = { Text(stringResource(sharedR.string.setting_mute_phone_description)) }
@@ -288,7 +287,7 @@ private fun ToolsScreenContent(
             Preference(
                title = { Text(stringResource(R.string.setting_action_order)) },
                summary = { Text(stringResource(R.string.setting_action_order_description)) },
-               onClick = openActionOrderDialog
+               onClick = actions::openActionOrderDialog
             )
          }
 
@@ -296,7 +295,7 @@ private fun ToolsScreenContent(
             TextFieldPreference(
                state.preferences[GlobalPreferenceKeys.autoCloseSeconds].toString(),
                onValueChange = {
-                  updatePreference(GlobalPreferenceKeys.autoCloseSeconds, it)
+                  actions.updatePreference(GlobalPreferenceKeys.autoCloseSeconds, it)
                },
                title = { Text(stringResource(R.string.setting_auto_close)) },
                textToValue = { it.toIntOrNull() ?: 0 },
@@ -327,7 +326,7 @@ private fun ToolsScreenContent(
             SwitchPreference(
                state.preferences[GlobalPreferenceKeys.showMessagingStyleChronologically],
                onValueChange = {
-                  updatePreference(GlobalPreferenceKeys.showMessagingStyleChronologically, it)
+                  actions.updatePreference(GlobalPreferenceKeys.showMessagingStyleChronologically, it)
                },
                title = { Text(stringResource(R.string.setting_messaging_style_chronological)) },
                summary = { Text(stringResource(R.string.setting_messaging_style_chronological_description)) }
@@ -338,7 +337,7 @@ private fun ToolsScreenContent(
             SwitchPreference(
                state.preferences[GlobalPreferenceKeys.notifyOnReconnect],
                onValueChange = {
-                  updatePreference(GlobalPreferenceKeys.notifyOnReconnect, it)
+                  actions.updatePreference(GlobalPreferenceKeys.notifyOnReconnect, it)
                },
                title = { Text(stringResource(R.string.setting_notify_on_reconnect)) },
                summary = { Text(stringResource(R.string.setting_notify_on_reconnect_description)) }
@@ -349,7 +348,7 @@ private fun ToolsScreenContent(
             SwitchPreference(
                state.preferences[GlobalPreferenceKeys.scrollWrapAround],
                onValueChange = {
-                  updatePreference(GlobalPreferenceKeys.scrollWrapAround, it)
+                  actions.updatePreference(GlobalPreferenceKeys.scrollWrapAround, it)
                },
                title = { Text(stringResource(R.string.setting_wrap_around)) },
                summary = { Text(stringResource(R.string.setting_wrap_around_description)) }
@@ -360,7 +359,7 @@ private fun ToolsScreenContent(
             SwitchPreference(
                state.preferences[GlobalPreferenceKeys.turnOnBacklight],
                onValueChange = {
-                  updatePreference(GlobalPreferenceKeys.turnOnBacklight, it)
+                  actions.updatePreference(GlobalPreferenceKeys.turnOnBacklight, it)
                },
                title = { Text(stringResource(R.string.setting_turn_on_backlight)) },
                summary = { Text(stringResource(R.string.setting_turn_on_backlight_description)) }
@@ -371,7 +370,7 @@ private fun ToolsScreenContent(
             SwitchPreference(
                state.preferences[GlobalPreferenceKeys.largeStatusBarFont],
                onValueChange = {
-                  updatePreference(GlobalPreferenceKeys.largeStatusBarFont, it)
+                  actions.updatePreference(GlobalPreferenceKeys.largeStatusBarFont, it)
                },
                title = { Text(stringResource(R.string.setting_large_status_bar_font)) },
                summary = { Text(stringResource(R.string.setting_large_status_bar_font_description)) }
@@ -382,7 +381,7 @@ private fun ToolsScreenContent(
             SwitchPreference(
                state.preferences[GlobalPreferenceKeys.muteScreenOn],
                onValueChange = {
-                  updatePreference(GlobalPreferenceKeys.muteScreenOn, it)
+                  actions.updatePreference(GlobalPreferenceKeys.muteScreenOn, it)
                },
                title = { Text(stringResource(R.string.setting_mute_screen_on)) },
                summary = { Text(stringResource(R.string.setting_mute_screen_on_description)) }
@@ -426,14 +425,23 @@ internal fun ToolsScreenPreview() {
          loggingTransmissionState = Outcome.Success(null),
          settingsExportState = Outcome.Success(null),
          settingsImportState = Outcome.Success(Unit),
-         openPermissions = {},
-         startLogSaving = {},
-         notifyLogIntentSent = {},
-         startSettingsExport = {},
-         notifySettingsExportIntentSent = {},
-         startImportFilePicker = {},
-         openActionOrderDialog = {},
-         updatePreference = { _, _ -> },
+         actions = object : ToolsActions {
+            override fun openPermissions() {}
+
+            override fun startLogSaving() {}
+
+            override fun notifyLogIntentSent() {}
+
+            override fun startSettingsExport() {}
+
+            override fun notifySettingsExportIntentSent() {}
+
+            override fun startImportFilePicker() {}
+
+            override fun openActionOrderDialog() {}
+
+            override fun updatePreference(preference: PreferenceKeyWithDefault<*>, value: Any) {}
+         }
       )
    }
 }

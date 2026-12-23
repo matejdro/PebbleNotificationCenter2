@@ -88,35 +88,50 @@ class RuleDetailsScreen(
          Modifier.safeDrawingPadding(),
          errorText = { it.ruleUserFriendlyMessage() }
       ) { state ->
-         RuleDetailsScreenContent(
-            state,
-            windowSizeClass.widthSizeClass,
-            rename = {
+         val actions = object : RuleActions {
+            override fun rename() {
                renameDialog.trigger(state.ruleMetadata.name)
-            },
-            copy = {
+            }
+
+            override fun copy() {
                copyDialog.trigger(state.ruleMetadata.name)
-            },
-            delete = {
+            }
+
+            override fun delete() {
                showDeleteConfirmation = true
-            },
-            changeTargetApp = {
+            }
+
+            override fun changeTargetApp() {
                appPickerDialog.trigger(true)
-            },
-            setPreference = SetPreference { prefKey, value ->
+            }
+
+            override fun <T> setPreference(
+               key: PreferenceKeyWithDefault<T>,
+               value: T,
+            ) {
                @Suppress("UNCHECKED_CAST")
-               viewModel.updatePreference(prefKey as PreferenceKeyWithDefault<Any?>, value)
-            },
-            changeRegex = { index, whitelist ->
+               viewModel.updatePreference(key as PreferenceKeyWithDefault<Any?>, value)
+            }
+
+            override fun changeRegex(index: Int, whitelist: Boolean) {
                val regexText = if (whitelist) {
                   state.whitelistRegexes.elementAtOrNull(index)
                } else {
                   state.blacklistRegexes.elementAtOrNull(index)
-               } ?: return@RuleDetailsScreenContent
+               } ?: return
 
                editRegexDialog.trigger(EditRegexData(whitelist, regexText, index))
-            },
-            addRegex = addRegexDialog::trigger,
+            }
+
+            override fun addRegex(whitelist: Boolean) {
+               addRegexDialog.trigger(whitelist)
+            }
+         }
+
+         RuleDetailsScreenContent(
+            state,
+            windowSizeClass.widthSizeClass,
+            actions = actions,
             navigator = navigator,
          )
       }
@@ -132,13 +147,7 @@ private fun RuleDetailsScreenContent(
    state: RuleDetailsScreenState,
    windowSizeClass: WindowWidthSizeClass,
    navigator: Navigator,
-   delete: () -> Unit,
-   rename: () -> Unit,
-   copy: () -> Unit,
-   changeTargetApp: () -> Unit,
-   setPreference: SetPreference,
-   changeRegex: (index: Int, whitelist: Boolean) -> Unit,
-   addRegex: (whitelist: Boolean) -> Unit,
+   actions: RuleActions,
 ) {
    with(LocalSharedTransitionScope.current) {
       val largeDevice: Boolean = windowSizeClass != WindowWidthSizeClass.Compact
@@ -167,26 +176,34 @@ private fun RuleDetailsScreenContent(
             },
             actions = {
                if (state.ruleMetadata.id != RULE_ID_DEFAULT_SETTINGS) {
-                  IconButton(onClick = rename) {
+                  IconButton(onClick = actions::rename) {
                      Icon(painterResource(R.drawable.ic_rename), contentDescription = stringResource(R.string.rename_rule))
                   }
 
-                  IconButton(onClick = copy) {
+                  IconButton(onClick = actions::copy) {
                      Icon(painterResource(R.drawable.ic_copy), contentDescription = stringResource(R.string.copy_rule))
                   }
 
-                  IconButton(onClick = delete) {
+                  IconButton(onClick = actions::delete) {
                      Icon(painterResource(sharedR.drawable.ic_delete), contentDescription = stringResource(R.string.delete_rule))
                   }
                }
             }
          )
 
-         Conditions(state, changeTargetApp, changeRegex, addRegex)
+         Conditions(state, actions::changeTargetApp, actions::changeRegex, actions::addRegex)
 
          HorizontalDivider(color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.padding(vertical = 16.dp))
 
-         Settings(navigator, state.preferences, setPreference)
+         Settings(
+            navigator,
+            state.preferences,
+            object : SetPreference {
+               override fun <T> invoke(key: PreferenceKeyWithDefault<T>, value: T) {
+                  actions.setPreference(key, value)
+               }
+            }
+         )
       }
    }
 }
@@ -200,13 +217,15 @@ internal fun RuleDetailsScreenContentPreview() {
          state = RuleDetailsScreenState(RuleMetadata(2, "Test Rule"), emptyPreferences()),
          windowSizeClass = WindowWidthSizeClass.Compact,
          {},
-         {},
-         {},
-         {},
-         {},
-         SetPreference { _, _ -> },
-         { _, _ -> },
-         {},
+         actions = object : RuleActions {
+            override fun delete() {}
+            override fun rename() {}
+            override fun copy() {}
+            override fun changeTargetApp() {}
+            override fun <T> setPreference(key: PreferenceKeyWithDefault<T>, value: T) {}
+            override fun changeRegex(index: Int, whitelist: Boolean) {}
+            override fun addRegex(whitelist: Boolean) {}
+         },
       )
    }
 }
