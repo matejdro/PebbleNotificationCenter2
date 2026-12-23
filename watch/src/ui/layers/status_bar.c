@@ -35,20 +35,15 @@
 #define ROUND_SECOND_ROW_SIDE_MARGIN 4
 #endif
 
-typedef struct
-{
-    uint8_t clock_width;
-    uint8_t clock_row_top;
-    uint8_t clock_row_height;
-    TextLayer* clock_layer;
-} StatusBarLayerData;
-
+#ifndef PBL_ROUND
 // Width consumed on the right side of the bar (clock + 1px gap + status icon + 1px gap + corner padding) for a given
-// clock width. The clock width is stored in the layer's data so both the paint proc and get_left_space agree on it.
-static inline int status_bar_right_width(const int clock_width)
+// clock width. The clock width is stored in the CustomStatusBarLayer so both the paint proc and get_left_space agree on it.
+// Not needed on round displays, where the clock is centered.
+static int status_bar_right_width(const int clock_width)
 {
     return clock_width + 1 + ICON_AREA_WIDTH + 1 + CORNER_PADDING;
 }
+#endif
 
 // Reads the "large font" preference from bucket 1 (byte 0, flag 0x10). Falls back to the small font when the bucket
 // has not been synced from the phone yet.
@@ -109,20 +104,19 @@ CustomStatusBarLayer* custom_status_bar_layer_create(const GRect window_frame)
     text_layer_set_font(clock_layer, fonts_get_system_font(clock_font));
     text_layer_set_text_alignment(clock_layer, clock_alignment);
 
-    // Store the geometry in the layer's data so the paint proc and get_left_space can reconstruct it.
-    Layer* layer = layer_create_with_data(GRect(0, 0, window_frame.size.w, total_height), sizeof(StatusBarLayerData));
-    StatusBarLayerData* layer_data = layer_get_data(layer);
-    layer_data->clock_width = (uint8_t)clock_width;
-    layer_data->clock_row_top = (uint8_t)clock_row_top;
-    layer_data->clock_row_height = (uint8_t)status_bar_height;
-    layer_data->clock_layer = clock_layer;
+    CustomStatusBarLayer* status_bar_layer = malloc(sizeof(CustomStatusBarLayer));
+    status_bar_layer->clock_layer = clock_layer;
+    status_bar_layer->clock_width = (uint8_t)clock_width;
+    status_bar_layer->clock_row_top = (uint8_t)clock_row_top;
+    status_bar_layer->clock_row_height = (uint8_t)status_bar_height;
+
+    // The paint proc only gets the Layer, so its data points back to the CustomStatusBarLayer
+    Layer* layer = layer_create_with_data(GRect(0, 0, window_frame.size.w, total_height), sizeof(CustomStatusBarLayer*));
+    *(CustomStatusBarLayer**)layer_get_data(layer) = status_bar_layer;
+    status_bar_layer->layer = layer;
 
     layer_add_child(layer, text_layer_get_layer(clock_layer));
     layer_set_update_proc(layer, custom_status_bar_paint);
-
-    CustomStatusBarLayer* status_bar_layer = malloc(sizeof(CustomStatusBarLayer));
-    status_bar_layer->layer = layer;
-    status_bar_layer->clock_layer = clock_layer;
 
     if (indicator_busy == NULL)
     {
@@ -143,20 +137,20 @@ static void custom_status_bar_paint(Layer* layer, GContext* ctx)
     graphics_fill_rect(ctx, layer_get_frame(layer), 0, GCornerNone);
 
     const GRect whole_status_size = layer_get_bounds(layer);
-    const StatusBarLayerData* layer_data = layer_get_data(layer);
-    const int bar_height = layer_data->clock_row_height;
+    const CustomStatusBarLayer* status_bar = *(CustomStatusBarLayer**)layer_get_data(layer);
+    const int bar_height = status_bar->clock_row_height;
 
 #ifdef PBL_ROUND
     // Place the icon right next to the (centered) clock text
-    const GSize clock_text_size = text_layer_get_content_size(layer_data->clock_layer);
+    const GSize clock_text_size = text_layer_get_content_size(status_bar->clock_layer);
     const uint16_t icon_x = whole_status_size.size.w / 2 + clock_text_size.w / 2 + 1;
 #else
-    const uint16_t icon_x = whole_status_size.size.w - layer_data->clock_width - 1 - ICON_AREA_WIDTH - CORNER_PADDING;
+    const uint16_t icon_x = whole_status_size.size.w - status_bar->clock_width - 1 - ICON_AREA_WIDTH - CORNER_PADDING;
 #endif
     // Vertically center the indicators within the clock row (matches the original 16px-tall layout where the 13px and
     // 10px icons sat at y=1 and y=3 respectively).
-    const int large_icon_y = layer_data->clock_row_top + (bar_height - 13) / 2;
-    const int small_icon_y = layer_data->clock_row_top + (bar_height - 10) / 2;
+    const int large_icon_y = status_bar->clock_row_top + (bar_height - 13) / 2;
+    const int small_icon_y = status_bar->clock_row_top + (bar_height - 10) / 2;
     if (sending_error != APP_MSG_OK)
     {
         graphics_draw_bitmap_in_rect(ctx, indicator_error, GRect(icon_x + 3, small_icon_y, 9, 10));
@@ -261,11 +255,10 @@ static void update_data()
 GRect custom_status_bar_get_left_space(CustomStatusBarLayer* layer)
 {
     const GRect whole_status_size = layer_get_bounds(layer->layer);
-    const StatusBarLayerData* layer_data = layer_get_data(layer->layer);
 
 #ifdef PBL_ROUND
     // Second row, below the clock, narrowed to the visible part of the circle
-    const int16_t row_top = layer_data->clock_row_top + layer_data->clock_row_height;
+    const int16_t row_top = layer->clock_row_top + layer->clock_row_height;
     const int16_t half_width = round_half_chord(whole_status_size.size.w, row_top) - ROUND_SECOND_ROW_SIDE_MARGIN;
     return GRect(
         whole_status_size.size.w / 2 - half_width,
@@ -274,7 +267,7 @@ GRect custom_status_bar_get_left_space(CustomStatusBarLayer* layer)
         ROUND_SECOND_ROW_HEIGHT
     );
 #else
-    const uint8_t clock_width = layer_data->clock_width;
+    const uint8_t clock_width = layer->clock_width;
 
     return (GRect)
     {

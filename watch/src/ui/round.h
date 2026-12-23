@@ -3,6 +3,8 @@
 
 // Helpers for laying out content on round displays (chalk, gabbro / Pebble Round 2).
 
+// Integer square root: the largest x with x * x <= value (0 for value <= 0), by Newton's method, so the layout needs
+// no floating point.
 static inline int32_t round_isqrt(const int32_t value)
 {
     if (value <= 0)
