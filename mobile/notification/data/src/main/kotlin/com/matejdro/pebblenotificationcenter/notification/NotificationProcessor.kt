@@ -48,7 +48,7 @@ class NotificationProcessor(
    private val notifications = ConcurrentHashMap<Int, ProcessedNotification>()
    private val notificationIdsByKeys = HashMap<String, Int>()
 
-   private var nextVibration: AtomicReference<IntArray?> = AtomicReference(null)
+   private val nextVibration: AtomicReference<IntArray?> = AtomicReference(null)
 
    suspend fun onNotificationPosted(parsedNotification: ParsedNotification, suppressVibration: Boolean = false) {
       val (affectedRules, settings) = ruleResolver.resolveRules(parsedNotification)
