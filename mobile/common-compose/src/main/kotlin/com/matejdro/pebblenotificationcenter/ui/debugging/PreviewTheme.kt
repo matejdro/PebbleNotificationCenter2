@@ -20,8 +20,11 @@ import si.inova.kotlinova.core.time.FakeAndroidDateTimeFormatter
 
 @Composable
 @Suppress("ModifierMissing") // This is intentional
-// AnimatedContent is only used to provide its scope
-@SuppressLint("UnusedContentLambdaTargetStateParameter", "UnusedSharedTransitionModifierParameter")
+
+@SuppressLint(
+   "UnusedContentLambdaTargetStateParameter",
+   "UnusedSharedTransitionModifierParameter"
+) // AnimatedContent is only used to provide its scope
 fun PreviewTheme(
    formatter: AndroidDateTimeFormatter = FakeAndroidDateTimeFormatter(),
    fill: Boolean = true,

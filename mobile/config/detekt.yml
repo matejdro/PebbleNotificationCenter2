@@ -2,11 +2,6 @@ config:
   validation: true
   warningsAsErrors: true
   checkExhaustiveness: true
-processors:
-  active: true
-  exclude:
-    - 'DetektProgressListener'
-
 console-reports:
   active: true
   exclude:
@@ -115,6 +110,13 @@ complexity:
     ignoreDefaultParameters: true
     ignoreDataClasses: true
     ignoreAnnotated: [ 'Inject', 'Provides', 'AssistedInject', 'Delete', 'Insert', 'Query', 'RawQuery', 'Update', 'Transaction', 'Composable' ]
+  LongParameterList/Compose:
+    active: true
+    allowedFunctionParameters: 8
+    allowedConstructorParameters: 8
+    ignoreDefaultParameters: true
+    ignoreDataClasses: true
+    ignoreAnnotated: [ 'Inject', 'Provides', 'AssistedInject', 'Delete', 'Insert', 'Query', 'RawQuery', 'Update', 'Transaction' ]
   MethodOverloading:
     active: true
     allowedOverloads: 6
@@ -126,17 +128,6 @@ complexity:
     active: true
     allowedDepth: 4
     ignoreAnnotated: [ 'Composable' ]
-  NestedScopeFunctions:
-    active: true
-    allowedDepth: 2
-    functions:
-      - 'kotlin.apply'
-      - 'kotlin.run'
-      - 'kotlin.with'
-      - 'kotlin.let'
-      - 'kotlin.also'
-  ReplaceSafeCallChainWithRun:
-    active: false
   StringLiteralDuplication:
     active: false
     excludes: *testFolders
@@ -185,6 +176,8 @@ coroutines:
     active: true
   CoroutineLaunchedInTestWithoutRunTest:
     active: true
+  MissingStackTraceRecoverable:
+    active: false
 
 empty-blocks:
   active: true
@@ -649,17 +642,12 @@ naming:
 
 performance:
   active: true
-  ArrayPrimitive:
-    active: true
-  CouldBeSequence:
-    active: true
-  ForEachOnRange:
-    active: true
-    excludes: *testFolders
   SpreadOperator:
     active: false
     excludes: *testFolders
   UnnecessaryPartOfBinaryExpression:
+    active: true
+  UnnecessarySubjectlessWhen:
     active: true
   UnnecessaryTemporaryInstantiation:
     active: true
@@ -680,19 +668,6 @@ potential-bugs:
     active: false
   Deprecation:
     active: true
-  DontDowncastCollectionTypes:
-    active: true
-  DoubleMutabilityForCollection:
-    active: true
-    mutableTypes:
-      - 'kotlin.collections.MutableList'
-      - 'kotlin.collections.MutableMap'
-      - 'kotlin.collections.MutableSet'
-      - 'java.util.ArrayList'
-      - 'java.util.LinkedHashSet'
-      - 'java.util.HashSet'
-      - 'java.util.LinkedHashMap'
-      - 'java.util.HashMap'
   ElseCaseInsteadOfExhaustiveWhen:
     active: false
     ignoredSubjectTypes: [ ]
@@ -700,11 +675,16 @@ potential-bugs:
     active: true
   EqualsWithHashCodeExist:
     active: true
+  EqualsWithHashCodeUseSameFields:
+    active: false
+    allowHashCodeSubset: false
   ExitOutsideMain:
     active: true
   ExplicitGarbageCollectionCall:
     active: true
   HasPlatformType:
+    active: false
+  IgnoredJavaDefaultMethod:
     active: false
   IgnoredReturnValue:
     active: true
@@ -731,16 +711,10 @@ potential-bugs:
       - Test
   InvalidRange:
     active: true
-  IteratorHasNextCallsNextMethod:
-    active: true
-  IteratorNotThrowingNoSuchElementException:
-    active: true
   LateinitUsage:
     active: false
     excludes: *testFolders
     ignoreOnClassesPattern: ''
-  MapGetWithNotNullAssertionOperator:
-    active: true
   MissingPackageDeclaration:
     active: true
     excludes: [ '**/*.kts' ]
@@ -774,16 +748,11 @@ potential-bugs:
     active: true
   WrongEqualsTypeParameter:
     active: true
-  CharArrayToStringCall:
-    active: false
   MissingSuperCall:
     active: true
     mustInvokeSuperAnnotations:
       - 'androidx.annotation.CallSuper'
       - 'javax.annotation.OverridingMethodsMustInvokeSuper'
-  MissingUseCall:
-    active: true
-    excludes: *testFolders
   UnnamedParameterUse:
     active: true
     ignoreFunctionCall:
@@ -801,6 +770,14 @@ potential-bugs:
       - kotlin.collections.IndexedValue.<init>
       # Order of the Width/height are generally well known, it's more noise to make it explicit
       - androidx.compose.ui.layout.MeasureScope.layout
+      - androidx.compose.foundation.layout.requiredSize
+      - androidx.compose.foundation.layout.size
+      - androidx.compose.ui.geometry.Offset.<init>
+      - androidx.compose.ui.geometry.IntSize.<init>
+      - androidx.compose.ui.geometry.Size.<init>
+      - androidx.compose.ui.geometry.Rect.<init>
+      - androidx.compose.ui.unit.DpSize
+      - androidx.compose.ui.unit.DpSize.<init>
       - androidx.compose.ui.unit.Constraints.Companion.fixed
       - androidx.compose.ui.text.TextRange.<init>
       - androidx.compose.ui.text.TextRange
@@ -812,9 +789,103 @@ potential-bugs:
       - "Preview"
       - "FullScreenPreviews"
 
-style:
+standard-library:
   active: true
   AlsoCouldBeApply:
+    active: false
+  ArrayPrimitive:
+    active: true
+  CharArrayToStringCall:
+    active: false
+  CouldBeSequence:
+    active: true
+  DontDowncastCollectionTypes:
+    active: true
+  DoubleMutabilityForCollection:
+    active: true
+    mutableTypes:
+      - 'kotlin.collections.MutableList'
+      - 'kotlin.collections.MutableMap'
+      - 'kotlin.collections.MutableSet'
+      - 'java.util.ArrayList'
+      - 'java.util.LinkedHashSet'
+      - 'java.util.HashSet'
+      - 'java.util.LinkedHashMap'
+      - 'java.util.HashMap'
+  ForEachOnRange:
+    active: true
+    excludes: *testFolders
+  IteratorHasNextCallsNextMethod:
+    active: true
+  IteratorNotThrowingNoSuchElementException:
+    active: true
+  MapGetWithNotNullAssertionOperator:
+    active: true
+  MissingUseCall:
+    active: true
+    excludes: *testFolders
+  MultilineRawStringIndentation:
+    active: true
+    indentSize: 3
+    trimmingMethods:
+      - 'trimIndent'
+      - 'trimMargin'
+  NestedScopeFunctions:
+    active: true
+    allowedDepth: 2
+    functions:
+      - 'kotlin.apply'
+      - 'kotlin.run'
+      - 'kotlin.with'
+      - 'kotlin.let'
+      - 'kotlin.also'
+  RedundantHigherOrderMapUsage:
+    active: true
+  ReplaceSafeCallChainWithRun:
+    active: false
+  TrimMultilineRawString:
+    active: false
+    trimmingMethods:
+      - 'trimIndent'
+      - 'trimMargin'
+  UnnecessaryAny:
+    active: true
+  UnnecessaryApply:
+    active: true
+  UnnecessaryFilter:
+    active: true
+  UnnecessaryLet:
+    active: true
+  UnnecessaryReversed:
+    active: true
+  UseAnyOrNoneInsteadOfFind:
+    active: true
+  UseCheckNotNull:
+    active: true
+  UseCheckOrError:
+    active: true
+  UseEmptyCounterpart:
+    active: true
+  UseIfEmptyOrIfBlank:
+    active: true
+  UseIsNullOrEmpty:
+    active: true
+  UseLet:
+    active: false # Annoying with else if, https://github.com/detekt/detekt/issues/7134
+  UseOrEmpty:
+    active: true
+  UseRequire:
+    active: true
+  UseRequireNotNull:
+    active: true
+  UseSumOfInsteadOfFlatMapSize:
+    active: true
+  UselessCallOnNotNull:
+    active: true
+
+style:
+  active: true
+  AvoidDollarLiteralInterpolation:
     active: false
   BracesOnIfStatements:
     active: true
@@ -830,6 +901,8 @@ style:
     active: true
     includeElvis: true
   ClassOrdering:
+    active: false
+  CollapseAnnotationUseSiteTargets:
     active: false
   CollapsibleIfStatements:
     active: true
@@ -912,6 +985,9 @@ style:
   ForbiddenOptIn:
     active: false
     markerClasses: [ ]
+  ForbiddenSuperclass:
+    active: false
+    parentClasses: [ ]
   ForbiddenSuppress:
     active: false
     rules: [ ]
@@ -976,12 +1052,6 @@ style:
     active: true
   MultilineLambdaItParameter:
     active: true
-  MultilineRawStringIndentation:
-    active: true
-    indentSize: 3
-    trimmingMethods:
-      - 'trimIndent'
-      - 'trimMargin'
   NestedClassesVisibility:
     active: true
   NewLineAtEndOfFile:
@@ -992,6 +1062,8 @@ style:
     active: true
   ObjectLiteralToLambda:
     active: true
+  OneTopLevelClassOrObjectPerFile:
+    active: false
   OptionalAbstractKeyword:
     active: true
   OptionalUnit:
@@ -1000,10 +1072,19 @@ style:
     active: true
   RedundantConstructorKeyword:
     active: true
+  RedundantExplicitOperatorCall:
+    active: true
+    operators:
+      - 'not'
+      - 'unaryPlus'
+      - 'unaryMinus'
+      - 'plus'
+      - 'minus'
+      - 'times'
+      - 'div'
+      - 'rem'
   RedundantExplicitType:
     active: false
-  RedundantHigherOrderMapUsage:
-    active: true
   RedundantVisibilityModifier:
     active: true
   ReturnCount:
@@ -1029,37 +1110,28 @@ style:
     excludeGuardClauses: true
   TrailingWhitespace:
     active: false
-  TrimMultilineRawString:
-    active: false
-    trimmingMethods:
-      - 'trimIndent'
-      - 'trimMargin'
   UnderscoresInNumericLiterals:
     active: true
     acceptableLength: 5
     allowNonStandardGrouping: false
   AbstractClassCanBeConcreteClass:
-    active: true
+    active: false # Sometimes we want abstract classes to prevent them from being accidentally created
     ignoreAnnotated: [ 'Module', 'Component' ]
     # Sometimes, classes must be abstract in tests to avoid executing them via JUnit
     excludes: *testFolders
   AbstractClassCanBeInterface:
     active: true
-  UnnecessaryAny:
-    active: true
-  UnnecessaryApply:
-    active: true
   UnnecessaryBackticks:
     active: true
   UnnecessaryBracesAroundTrailingLambda:
     active: false
-  UnnecessaryFilter:
+  UnnecessaryChainedSafeCall:
+    active: true
+  UnnecessaryCompanionObjectAccess:
     active: true
   UnnecessaryInheritance:
     active: true
   UnnecessaryInnerClass:
-    active: true
-  UnnecessaryLet:
     active: true
   UnnecessaryParentheses:
     active: false # This rule can make precedence of operators confusing since we are prevented from inserting clarifying parentheses
@@ -1084,47 +1156,20 @@ style:
     active: true
     aliases: [ 'UNUSED_VARIABLE', 'unused' ]
     allowedNames: 'ignored|_'
-  UnnecessaryReversed:
-    active: true
-  UseAnyOrNoneInsteadOfFind:
-    active: true
   UseArrayLiteralsInAnnotations:
-    active: true
-  UseCheckNotNull:
-    active: true
-  UseCheckOrError:
     active: true
   UseDataClass:
     active: true
     allowVars: true
-  UseEmptyCounterpart:
-    active: true
-  UseIfEmptyOrIfBlank:
-    active: true
   UseIfInsteadOfWhen:
     active: true
     ignoreWhenContainingVariableDeclaration: false
-  UseIsNullOrEmpty:
-    active: true
-  UseLet:
-    active: false # Annoying with else if, https://github.com/detekt/detekt/issues/7134
-  UseOrEmpty:
-    active: true
-  UseRequire:
-    active: true
-  UseRequireNotNull:
-    active: true
-  UseSumOfInsteadOfFlatMapSize:
-    active: true
-  UselessCallOnNotNull:
-    active: true
   UtilityClassWithPublicConstructor:
     active: true
   VarCouldBeVal:
     active: true
     ignoreLateinitVar: false
-    ignoreAnnotated:
-      - Inject
+    ignoreAnnotated: [ 'Inject' ]
   WildcardImport:
     active: true
   UnnecessaryFullyQualifiedName:
@@ -1188,5 +1233,7 @@ Compose:
     active: true
 
 kotlinovanavigation:
+  NavigationKeyNoEnums:
+    active: true
   NavigationSerializable:
     active: true
