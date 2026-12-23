@@ -20,9 +20,6 @@ dependencies {
    add("implementation", libs.androidx.lifecycle.compose)
    add("implementation", libs.kotlinova.compose)
 
-   add("debugRuntimeOnly", libs.androidx.compose.ui.test.manifest)
    add("debugImplementation", libs.androidx.compose.ui.tooling)
    add("debugImplementation", libs.rebugger)
-
-   add("androidTestImplementation", libs.androidx.compose.ui.test.junit4)
 }
